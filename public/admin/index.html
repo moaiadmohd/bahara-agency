@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة التحكم — البحارة</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040410;--surf:#080820;--surf2:#0d0d28;--border:#1a1a40;
+  --accent:#1400ff;--accent2:#0c00bb;--text:#edf0ff;--muted:#6060a0;
+  --green:#00d17a;--red:#ff3f3f;--orange:#ff8c00;
+  --fb:'Tajawal',sans-serif;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;}
+a,button{cursor:pointer;}
+img{display:block;max-width:100%;}
+
+/* ── LOGIN ── */
+.login-page{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;}
+.login-box{width:100%;max-width:400px;padding:48px 40px;background:var(--surf);border:1px solid var(--border);}
+.login-logo{font-size:26px;font-weight:900;margin-bottom:8px;letter-spacing:1px;}
+.login-logo span{color:var(--accent);}
+.login-box h2{font-size:18px;font-weight:700;margin-bottom:6px;}
+.login-box p{color:var(--muted);font-size:13px;margin-bottom:28px;}
+.login-err{color:var(--red);font-size:12px;margin-top:10px;display:none;}
+.login-hint{color:var(--muted);font-size:11px;margin-top:14px;text-align:center;}
+.login-hint b{color:var(--accent);}
+
+/* ── LAYOUT ── */
+.admin-layout{display:flex;min-height:100vh;}
+.sidebar{width:220px;background:var(--surf);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;position:fixed;top:0;bottom:0;right:0;overflow-y:auto;z-index:100;}
+.main{margin-right:220px;flex:1;min-height:100vh;display:flex;flex-direction:column;}
+
+/* SIDEBAR */
+.sb-logo{padding:20px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.sb-logo span{font-size:18px;font-weight:900;letter-spacing:1px;}
+.sb-logo span b{color:var(--accent);}
+.sb-logo small{color:var(--muted);font-size:10px;display:block;margin-top:2px;}
+.sb-nav{padding:14px 0;flex:1;}
+.sb-section{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);padding:8px 22px 4px;}
+.sb-btn{width:100%;padding:10px 22px;background:none;border:none;color:var(--muted);font-family:var(--fb);font-size:13px;font-weight:500;text-align:right;display:flex;align-items:center;gap:10px;transition:background .2s,color .2s;position:relative;}
+.sb-btn:hover{background:rgba(20,0,255,.08);color:var(--text);}
+.sb-btn.on{background:rgba(20,0,255,.14);color:var(--text);}
+.sb-btn.on::before{content:'';position:absolute;top:0;right:0;width:3px;height:100%;background:var(--accent);}
+.sb-ico{font-size:15px;opacity:.8;flex-shrink:0;}
+.sb-foot{padding:16px 22px;border-top:1px solid var(--border);flex-shrink:0;}
+.sb-logout{width:100%;padding:10px;background:rgba(255,63,63,.1);border:1px solid rgba(255,63,63,.2);color:var(--red);font-family:var(--fb);font-size:12px;font-weight:700;text-align:center;letter-spacing:1px;transition:background .2s;}
+.sb-logout:hover{background:rgba(255,63,63,.2);}
+
+/* TOPBAR */
+.topbar{padding:16px 32px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surf);position:sticky;top:0;z-index:50;}
+.topbar h1{font-size:16px;font-weight:700;}
+.topbar span{color:var(--accent);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.save-badge{font-size:11px;color:var(--green);display:none;align-items:center;gap:6px;}
+.save-badge.show{display:flex;}
+.preview-btn{padding:8px 16px;background:rgba(20,0,255,.12);border:1px solid var(--accent);color:var(--accent);font-family:var(--fb);font-size:12px;font-weight:700;text-decoration:none;transition:background .2s;}
+.preview-btn:hover{background:rgba(20,0,255,.22);}
+
+/* CONTENT */
+.content{flex:1;padding:28px 32px;overflow-y:auto;}
+.panel{display:none;}
+.panel.on{display:block;}
+
+/* SECTION HEADER (in each panel) */
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--border);}
+.panel-head h2{font-size:18px;font-weight:700;}
+.panel-head h2 span{color:var(--accent);}
+/* visibility toggle inside panel header */
+.vis-toggle{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);}
+.tog{position:relative;width:40px;height:22px;background:var(--border);border-radius:11px;transition:background .3s;border:none;flex-shrink:0;}
+.tog.on{background:var(--accent);}
+.tog::after{content:'';position:absolute;top:3px;right:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:right .3s;}
+.tog.on::after{right:21px;}
+
+/* CARDS / ITEMS */
+.item-list{display:flex;flex-direction:column;gap:6px;margin-bottom:20px;}
+.item-card{background:var(--surf2);border:1px solid var(--border);border-radius:2px;overflow:hidden;transition:border-color .3s;}
+.item-card:hover{border-color:rgba(20,0,255,.4);}
+.item-card.hidden-item{opacity:.4;}
+.item-head{padding:12px 16px;display:flex;align-items:center;gap:12px;}
+.item-thumb{width:52px;height:52px;object-fit:cover;flex-shrink:0;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:16px;overflow:hidden;}
+.item-thumb img{width:100%;height:100%;object-fit:cover;}
+.item-info{flex:1;min-width:0;}
+.item-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.item-sub{color:var(--muted);font-size:11px;margin-top:2px;}
+.item-tag{font-size:9px;letter-spacing:2px;text-transform:uppercase;background:rgba(20,0,255,.1);color:var(--accent);padding:2px 7px;display:inline-block;margin-top:4px;}
+.item-actions{display:flex;gap:6px;flex-shrink:0;}
+.btn-sm{padding:6px 12px;font-family:var(--fb);font-size:11px;font-weight:700;border:1px solid;letter-spacing:.5px;transition:background .2s;}
+.btn-edit{background:rgba(20,0,255,.1);border-color:rgba(20,0,255,.3);color:var(--accent);}
+.btn-edit:hover{background:rgba(20,0,255,.22);}
+.btn-del{background:rgba(255,63,63,.1);border-color:rgba(255,63,63,.25);color:var(--red);}
+.btn-del:hover{background:rgba(255,63,63,.22);}
+.btn-vis{background:rgba(0,209,122,.08);border-color:rgba(0,209,122,.25);color:var(--green);}
+.btn-vis.is-hidden{background:rgba(255,140,0,.08);border-color:rgba(255,140,0,.25);color:var(--orange);}
+.btn-vis:hover{opacity:.8;}
+
+/* EXPAND EDIT */
+.item-edit{display:none;padding:16px;border-top:1px solid var(--border);background:rgba(20,0,255,.03);}
+.item-edit.open{display:block;}
+
+/* FORMS */
+.f{margin-bottom:13px;}
+.f label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;}
+.f input,.f textarea,.f select{width:100%;background:var(--surf);border:1px solid var(--border);color:var(--text);padding:10px 12px;font-family:var(--fb);font-size:13px;outline:none;transition:border-color .3s;border-radius:0;-webkit-appearance:none;}
+.f input:focus,.f textarea:focus,.f select:focus{border-color:var(--accent);}
+.f textarea{height:80px;resize:vertical;}
+.f select option{background:#0a0a1e;}
+.f input[type=range]{padding:0;height:6px;accent-color:var(--accent);}
+.f input[type=color]{padding:2px;height:34px;border:1px solid var(--border);background:none;}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+.cr{display:flex;gap:8px;align-items:center;}
+.cr input[type=color]{width:40px;flex-shrink:0;}
+.cr input[type=text]{flex:1;}
+.range-row{display:flex;gap:8px;align-items:center;}
+.range-row input{flex:1;}
+.rv{font-size:12px;color:var(--accent);font-weight:700;min-width:50px;text-align:center;padding:3px 6px;background:rgba(20,0,255,.1);border:1px solid rgba(20,0,255,.2);}
+
+/* BUTTONS */
+.btn-primary{padding:11px 24px;background:var(--accent);color:#fff;border:none;font-family:var(--fb);font-weight:700;font-size:13px;letter-spacing:.5px;transition:background .3s;}
+.btn-primary:hover{background:var(--accent2);}
+.btn-secondary{padding:10px 20px;background:rgba(20,0,255,.1);border:1px solid var(--accent);color:var(--accent);font-family:var(--fb);font-weight:700;font-size:12px;transition:background .2s;}
+.btn-secondary:hover{background:rgba(20,0,255,.22);}
+.btn-danger{padding:10px 20px;background:rgba(255,63,63,.1);border:1px solid rgba(255,63,63,.25);color:var(--red);font-family:var(--fb);font-size:12px;font-weight:700;}
+.btn-danger:hover{background:rgba(255,63,63,.2);}
+.btn-green{padding:10px 20px;background:rgba(0,209,122,.1);border:1px solid rgba(0,209,122,.25);color:var(--green);font-family:var(--fb);font-size:12px;font-weight:700;}
+.btn-green:hover{background:rgba(0,209,122,.2);}
+.w100{width:100%;}
+.btn-row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;}
+.hr{border:none;border-top:1px solid var(--border);margin:18px 0;}
+
+/* UPLOAD ZONE */
+.uz{border:2px dashed var(--border);padding:20px;text-align:center;position:relative;transition:border-color .3s;margin-bottom:10px;}
+.uz:hover{border-color:var(--accent);}
+.uz input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;}
+.uz-ico{font-size:24px;margin-bottom:6px;opacity:.3;}
+.uz p{color:var(--muted);font-size:11px;}
+.uz b{color:var(--accent);}
+.uprev{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;}
+.uprev img{height:80px;width:auto;border:1px solid var(--border);object-fit:cover;}
+.uprev .up-item{position:relative;}
+.uprev .up-del{position:absolute;top:2px;right:2px;width:18px;height:18px;background:var(--red);color:#fff;border:none;border-radius:50%;font-size:10px;display:flex;align-items:center;justify-content:center;line-height:1;}
+
+/* GALLERY GRID (project images) */
+.gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:10px;}
+.gal-item{position:relative;aspect-ratio:16/9;background:var(--border);overflow:hidden;}
+.gal-item img{width:100%;height:100%;object-fit:cover;}
+.gal-del{position:absolute;top:4px;right:4px;width:22px;height:22px;background:var(--red);color:#fff;border:none;border-radius:50%;font-size:12px;display:flex;align-items:center;justify-content:center;}
+.gal-add{border:2px dashed var(--border);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--muted);cursor:pointer;transition:border-color .3s;position:relative;aspect-ratio:16/9;}
+.gal-add:hover{border-color:var(--accent);color:var(--accent);}
+.gal-add input{position:absolute;inset:0;opacity:0;}
+
+/* PEXELS */
+.pexels-search{margin-bottom:16px;}
+.pexels-row{display:flex;gap:8px;margin-bottom:12px;}
+.pexels-row input{flex:1;background:var(--surf);border:1px solid var(--border);color:var(--text);padding:10px 12px;font-family:var(--fb);font-size:13px;outline:none;border-radius:0;}
+.pexels-row input:focus{border-color:var(--accent);}
+.pexels-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:400px;overflow-y:auto;}
+.px-img{position:relative;aspect-ratio:16/9;background:var(--border);overflow:hidden;cursor:pointer;}
+.px-img img{width:100%;height:100%;object-fit:cover;transition:opacity .3s;}
+.px-img:hover img{opacity:.7;}
+.px-img .px-use{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;opacity:0;transition:opacity .3s;background:rgba(20,0,255,.7);}
+.px-img:hover .px-use{opacity:1;}
+.px-img.selected{outline:2px solid var(--accent);}
+.pexels-load{font-size:12px;color:var(--muted);text-align:center;padding:20px;}
+.pexels-attr{font-size:10px;color:var(--muted);margin-top:8px;text-align:center;}
+
+/* STATS ROWS */
+.stat-row{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+.stat-row input{flex:1;background:var(--surf);border:1px solid var(--border);color:var(--text);padding:9px 12px;font-family:var(--fb);font-size:13px;outline:none;border-radius:0;}
+.stat-row input:focus{border-color:var(--accent);}
+
+/* SEC TOGGLE (in panel list) */
+.sec-row{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--surf2);border:1px solid var(--border);margin-bottom:6px;}
+.sec-row span{font-size:13px;font-weight:600;}
+.sec-row .sec-info{color:var(--muted);font-size:11px;margin-top:2px;}
+
+/* FONT PREVIEW */
+.font-prev{padding:12px 16px;background:var(--surf);border:1px solid var(--border);font-size:22px;text-align:center;margin-top:8px;font-family:'Tajawal',sans-serif;}
+
+/* CSS EDITOR */
+.css-ed{width:100%;background:var(--surf);border:1px solid var(--border);color:#7affb2;padding:12px;font-family:'Courier New',monospace;font-size:11px;height:220px;resize:vertical;outline:none;line-height:1.7;border-radius:0;}
+.css-ed:focus{border-color:var(--accent);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--accent);color:#fff;padding:10px 24px;font-weight:700;font-size:12px;letter-spacing:1px;z-index:9999;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.err{background:var(--red);}
+
+/* TABS */
+.tabs{display:flex;gap:2px;margin-bottom:20px;}
+.tab{padding:9px 18px;background:var(--surf2);border:1px solid var(--border);color:var(--muted);font-family:var(--fb);font-size:12px;font-weight:700;cursor:pointer;transition:background .2s,color .2s;}
+.tab:hover{color:var(--text);}
+.tab.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+.tab-panel{display:none;}.tab-panel.on{display:block;}
+
+/* misc */
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0;}
+.info-box{background:rgba(20,0,255,.06);border:1px solid rgba(20,0,255,.2);padding:12px 16px;font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:16px;}
+.info-box b{color:var(--accent);}
+.badge{font-size:10px;letter-spacing:2px;text-transform:uppercase;padding:2px 8px;border-radius:1px;font-weight:700;}
+.badge-green{background:rgba(0,209,122,.1);color:var(--green);border:1px solid rgba(0,209,122,.2);}
+.badge-red{background:rgba(255,63,63,.1);color:var(--red);border:1px solid rgba(255,63,63,.2);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login-page" id="loginPage">
+  <div class="login-box">
+    <div class="login-logo">البحارة <span>.</span></div>
+    <h2>لوحة التحكم</h2>
+    <p>أدخل كلمة المرور للدخول</p>
+    <div class="f"><label>كلمة المرور</label><input type="password" id="passIn" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn-primary w100" onclick="doLogin()">دخول</button>
+    <p class="login-err" id="loginErr">كلمة المرور غير صحيحة ❌</p>
+    <p class="login-hint">كلمة المرور الافتراضية: <b>bahara2025</b></p>
+  </div>
+</div>
+
+<!-- ADMIN LAYOUT -->
+<div class="admin-layout" id="adminLayout" style="display:none">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-logo">
+      <div><span>البحارة <b>.</b></span><small>لوحة التحكم</small></div>
+    </div>
+    <div class="sb-nav">
+      <div class="sb-section">التصميم</div>
+      <button class="sb-btn on" onclick="sp('identity',this)"><span class="sb-ico">🎨</span>الهوية والألوان</button>
+      <button class="sb-btn" onclick="sp('typography',this)"><span class="sb-ico">✏️</span>الطباعة والخطوط</button>
+      <button class="sb-btn" onclick="sp('backgrounds',this)"><span class="sb-ico">🖼</span>الخلفيات</button>
+      <button class="sb-btn" onclick="sp('sections',this)"><span class="sb-ico">👁</span>الأقسام</button>
+      <button class="sb-btn" onclick="sp('css',this)"><span class="sb-ico">💻</span>CSS مخصص</button>
+      <div class="sb-section">المحتوى</div>
+      <button class="sb-btn" onclick="sp('hero',this)"><span class="sb-ico">🏠</span>قسم Hero</button>
+      <button class="sb-btn" onclick="sp('projects',this)"><span class="sb-ico">📁</span>المشاريع</button>
+      <button class="sb-btn" onclick="sp('services',this)"><span class="sb-ico">⚙</span>الخدمات</button>
+      <button class="sb-btn" onclick="sp('clients',this)"><span class="sb-ico">🤝</span>العملاء</button>
+      <button class="sb-btn" onclick="sp('team',this)"><span class="sb-ico">👥</span>الفريق</button>
+      <button class="sb-btn" onclick="sp('stats',this)"><span class="sb-ico">📊</span>الإحصاءات</button>
+      <div class="sb-section">الصفحات</div>
+      <button class="sb-btn" onclick="sp('about',this)"><span class="sb-ico">ℹ️</span>من نحن</button>
+      <button class="sb-btn" onclick="sp('contact',this)"><span class="sb-ico">✉</span>التواصل</button>
+      <button class="sb-btn" onclick="sp('footer',this)"><span class="sb-ico">📝</span>التذييل</button>
+      <div class="sb-section">الروابط</div>
+      <button class="sb-btn" onclick="sp('social',this)"><span class="sb-ico">🔗</span>التواصل الاجتماعي</button>
+      <button class="sb-btn" onclick="sp('pexels',this)"><span class="sb-ico">📸</span>مكتبة Pexels</button>
+      <div class="sb-section">الإعدادات</div>
+      <button class="sb-btn" onclick="sp('password',this)"><span class="sb-ico">🔒</span>كلمة المرور</button>
+    </div>
+    <div class="sb-foot">
+      <button class="sb-logout" onclick="logout()">تسجيل الخروج</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <h1 id="topbarTitle">الهوية <span>والألوان</span></h1>
+      <div class="topbar-right">
+        <div class="save-badge" id="saveBadge">✅ تم الحفظ</div>
+        <a href="/" target="_blank" class="preview-btn">معاينة الموقع ←</a>
+      </div>
+    </div>
+
+    <div class="content">
+
+<!-- ═══════════════════════════════════════
+     IDENTITY & COLORS
+═══════════════════════════════════════ -->
+<div class="panel on" id="p-identity">
+  <div class="panel-head">
+    <h2>الهوية <span>والألوان</span></h2>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="showTab('id-logo',this)">الشعار</button>
+    <button class="tab" onclick="showTab('id-colors',this)">الألوان</button>
+  </div>
+
+  <div class="tab-panel on" id="id-logo">
+    <div class="info-box">الشعار الحالي هو SVG مدمج (أزرق وأبيض). يمكنك رفع شعار مخصص ليحل محله.</div>
+    <div class="f"><label>اسم الوكالة (احتياطي)</label><input type="text" id="gName" placeholder="البحارة"></div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:10px;letter-spacing:1px">رفع شعار جديد (PNG/SVG/WebP موصى به)</p>
+    <div class="uz" id="logoUz">
+      <input type="file" accept="image/*" onchange="uploadLogo(event)">
+      <div class="uz-ico">🔷</div>
+      <p>اسحب الملف أو <b>اضغط للاختيار</b></p>
+      <p style="color:var(--muted);margin-top:4px;font-size:10px">PNG / SVG / WebP — يُنصح بخلفية شفافة</p>
+    </div>
+    <div id="logoPreview" style="padding:16px;background:var(--surf2);border:1px solid var(--border);min-height:80px;display:flex;align-items:center;justify-content:center;gap:24px;margin-bottom:16px">
+      <div style="text-align:center"><div style="font-size:10px;color:var(--muted);margin-bottom:8px">الشعار الحالي</div><div id="logoPreviewImg" style="color:var(--muted);font-size:12px">جاري التحميل...</div></div>
+    </div>
+    <button class="btn-danger" onclick="resetLogo()" style="margin-bottom:8px">العودة للشعار SVG الافتراضي</button>
+    <div class="hr"></div>
+    <div class="f">
+      <label>حجم الشعار: <span id="logoSzV">68px</span></label>
+      <div class="range-row"><input type="range" min="30" max="120" step="2" id="logoSz" value="68" oninput="document.getElementById('logoSzV').textContent=this.value+'px'"></div>
+    </div>
+    <button class="btn-primary w100" onclick="saveIdentity()">حفظ الشعار والاسم</button>
+  </div>
+
+  <div class="tab-panel" id="id-colors">
+    <div class="f2">
+      <div class="f"><label>الخلفية الرئيسية</label><div class="cr"><input type="color" id="cBg"><input type="text" id="cBgT"></div></div>
+      <div class="f"><label>اللون الأساسي (Accent)</label><div class="cr"><input type="color" id="cAc"><input type="text" id="cAcT"></div></div>
+      <div class="f"><label>خلفية الكروت</label><div class="cr"><input type="color" id="cSf"><input type="text" id="cSfT"></div></div>
+      <div class="f"><label>الخلفية الثانوية</label><div class="cr"><input type="color" id="cBg2"><input type="text" id="cBg2T"></div></div>
+      <div class="f"><label>النص الرئيسي</label><div class="cr"><input type="color" id="cTx"><input type="text" id="cTxT"></div></div>
+      <div class="f"><label>النص الثانوي</label><div class="cr"><input type="color" id="cMu"><input type="text" id="cMuT"></div></div>
+      <div class="f"><label>الحدود</label><div class="cr"><input type="color" id="cBo"><input type="text" id="cBoT"></div></div>
+      <div class="f"><label>لون الإحصاءات</label><div class="cr"><input type="color" id="cStats"><input type="text" id="cStatsT"></div></div>
+    </div>
+    <button class="btn-primary w100" onclick="saveColors()">حفظ الألوان</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     TYPOGRAPHY
+═══════════════════════════════════════ -->
+<div class="panel" id="p-typography">
+  <div class="panel-head"><h2>الطباعة <span>والخطوط</span></h2></div>
+  <div class="f"><label>نوع الخط للعناوين</label>
+    <select id="gFont" onchange="updateFontPreview()">
+      <option value="ThmanyahSerif">Thmanyah Serif Display (الافتراضي)</option>
+      <option value="Tajawal">Tajawal</option>
+      <option value="Cairo">Cairo</option>
+      <option value="Noto Kufi Arabic">Noto Kufi Arabic</option>
+    </select>
+  </div>
+  <div class="font-prev" id="fontPrev">وكالة البحارة للمبدعين للخدمات التسويقية</div>
+  <div class="hr"></div>
+  <p style="font-size:11px;color:var(--muted);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase">العنوان الرئيسي (Hero)</p>
+  <div class="f"><label>حجم الخط</label><input type="text" id="tHeroSz" placeholder="clamp(52px,8.5vw,112px)"></div>
+  <div class="f2">
+    <div class="f"><label>ارتفاع السطر: <span id="tHeroLHv">0.92</span></label><div class="range-row"><input type="range" min="0.7" max="1.5" step="0.01" id="tHeroLH" oninput="document.getElementById('tHeroLHv').textContent=this.value"></div></div>
+    <div class="f"><label>تباعد الحروف: <span id="tHeroLSv">-2px</span></label><div class="range-row"><input type="range" min="-8" max="8" step="0.5" id="tHeroLS" oninput="document.getElementById('tHeroLSv').textContent=this.value+'px'"></div></div>
+  </div>
+  <div class="f"><label>وزن الخط</label><select id="tHeroW"><option value="900">900 — Black</option><option value="700">700 — Bold</option><option value="400">400 — Regular</option></select></div>
+  <div class="hr"></div>
+  <p style="font-size:11px;color:var(--muted);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase">العناوين الثانوية (H2)</p>
+  <div class="f"><label>حجم الخط</label><input type="text" id="tH2Sz" placeholder="clamp(32px,5vw,56px)"></div>
+  <div class="f2">
+    <div class="f"><label>تباعد الحروف: <span id="tH2LSv">-1.5px</span></label><div class="range-row"><input type="range" min="-6" max="6" step="0.5" id="tH2LS" oninput="document.getElementById('tH2LSv').textContent=this.value+'px'"></div></div>
+    <div class="f"><label>وزن الخط</label><select id="tH2W"><option value="900">900</option><option value="700">700</option><option value="400">400</option></select></div>
+  </div>
+  <div class="hr"></div>
+  <p style="font-size:11px;color:var(--muted);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase">نص الجسم</p>
+  <div class="f2">
+    <div class="f"><label>حجم الخط</label><input type="text" id="tBodySz" placeholder="16px"></div>
+    <div class="f"><label>ارتفاع السطر: <span id="tBodyLHv">1.85</span></label><div class="range-row"><input type="range" min="1.2" max="2.5" step="0.05" id="tBodyLH" oninput="document.getElementById('tBodyLHv').textContent=this.value"></div></div>
+  </div>
+  <button class="btn-primary w100" onclick="saveTypo()">حفظ الطباعة</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     BACKGROUNDS
+═══════════════════════════════════════ -->
+<div class="panel" id="p-backgrounds">
+  <div class="panel-head"><h2>الخلفيات <span>والتأثيرات</span></h2></div>
+  <p style="font-size:11px;color:var(--muted);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase">توهج Hero</p>
+  <div class="f2">
+    <div class="f"><label>التوهج الرئيسي (RGBA)</label><input type="text" id="bgGlow1" placeholder="rgba(20,0,255,0.17)"></div>
+    <div class="f"><label>التوهج الثانوي (RGBA)</label><input type="text" id="bgGlow2" placeholder="rgba(20,0,255,0.08)"></div>
+  </div>
+  <div class="f"><label>لون خطوط الشبكة (RGBA)</label><input type="text" id="bgGrid" placeholder="rgba(20,0,255,0.03)"></div>
+  <div class="hr"></div>
+  <p style="font-size:11px;color:var(--muted);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase">صورة خلفية Hero</p>
+  <div class="uz"><input type="file" accept="image/*" onchange="uploadBgImg(event)"><div class="uz-ico">🌅</div><p>صورة خلفية للـ Hero — <b>اضغط للرفع</b></p></div>
+  <div class="f"><label>أو رابط صورة خارجي</label><input type="url" id="bgHeroUrl" placeholder="https://..."></div>
+  <div id="bgHeroPreview" style="display:none;margin-bottom:10px"><img id="bgHeroImg" src="" style="max-height:100px;border:1px solid var(--border)"><button class="btn-danger" style="margin-top:6px;padding:6px 12px;font-size:11px" onclick="clearBgImg()">مسح الصورة</button></div>
+  <div class="hr"></div>
+  <p style="font-size:11px;color:var(--muted);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase">السفينة</p>
+  <div class="f2">
+    <div class="f"><label>إظهار السفينة</label><div style="display:flex;align-items:center;gap:10px;margin-top:6px"><button class="tog on" id="togShip" onclick="this.classList.toggle('on')"></button><span style="font-size:12px;color:var(--muted)">ظاهرة</span></div></div>
+    <div class="f"><label>رمز السفينة</label><input type="text" id="bgShip" value="⛵"></div>
+  </div>
+  <div class="hr"></div>
+  <div class="f"><label>لون خلفية قسم الإحصاءات</label><div class="cr"><input type="color" id="bgStats"><input type="text" id="bgStatsT"></div></div>
+  <button class="btn-primary w100" onclick="saveBgs()">حفظ الخلفيات</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SECTIONS VISIBILITY
+═══════════════════════════════════════ -->
+<div class="panel" id="p-sections">
+  <div class="panel-head"><h2>إظهار <span>وإخفاء الأقسام</span></h2></div>
+  <div class="info-box">يمكنك إخفاء أي قسم من الصفحة الرئيسية مؤقتاً. التغييرات تُطبق فوراً على الموقع.</div>
+  <div id="secList">
+    <div class="sec-row"><div><span>قسم Hero (الرئيسي)</span><div class="sec-info">العنوان الكبير وصورة الخلفية</div></div><button class="tog on" id="ts-hero" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم العملاء</span><div class="sec-info">شعارات العلامات التجارية</div></div><button class="tog on" id="ts-clients" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم الأعمال</span><div class="sec-info">معرض المشاريع</div></div><button class="tog on" id="ts-work" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم الخدمات</span><div class="sec-info">الخدمات الأربع</div></div><button class="tog on" id="ts-services" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم الإحصاءات</span><div class="sec-info">الأرقام والأرقام</div></div><button class="tog on" id="ts-stats" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم التواصل</span><div class="sec-info">نموذج التواصل</div></div><button class="tog on" id="ts-contact" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>التذييل</span><div class="sec-info">Footer</div></div><button class="tog on" id="ts-footer" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div class="hr"></div>
+  <p style="font-size:11px;color:var(--muted);margin-bottom:14px;letter-spacing:2px;text-transform:uppercase">أقسام صفحة من نحن</p>
+  <div id="abSecList">
+    <div class="sec-row"><div><span>قسم Hero من نحن</span></div><button class="tog on" id="ts-ab-hero" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم القصة</span></div><button class="tog on" id="ts-ab-who" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم القيم</span></div><button class="tog on" id="ts-ab-vals" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم أسلوب العمل</span></div><button class="tog on" id="ts-ab-appr" onclick="this.classList.toggle('on')"></button></div>
+    <div class="sec-row"><div><span>قسم الفريق</span></div><button class="tog on" id="ts-ab-team" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <button class="btn-primary w100" onclick="saveSections()">حفظ إعدادات الأقسام</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     CUSTOM CSS
+═══════════════════════════════════════ -->
+<div class="panel" id="p-css">
+  <div class="panel-head"><h2>CSS <span>مخصص</span></h2></div>
+  <div class="info-box">اكتب CSS إضافي لتخصيص أي جزء. يُطبق فوراً على الموقع المباشر.</div>
+  <textarea class="css-ed" id="cssEd" placeholder="/* مثال */&#10;#hero { background: #000; }&#10;.hero-h1 { font-size: 80px; }"></textarea>
+  <div class="btn-row">
+    <button class="btn-primary" onclick="saveCSS()">تطبيق CSS ✦</button>
+    <button class="btn-danger" onclick="clearCSS()">مسح الكل</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     HERO
+═══════════════════════════════════════ -->
+<div class="panel" id="p-hero">
+  <div class="panel-head">
+    <h2>قسم <span>Hero</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-hero" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div class="f"><label>التصنيف الصغير</label><input type="text" id="hTag"></div>
+  <div class="f"><label>السطر الأول</label><input type="text" id="hL1i"></div>
+  <div class="f"><label>السطر الثاني (ملون بلون Accent)</label><input type="text" id="hL2i"></div>
+  <div class="f"><label>السطر الثالث</label><input type="text" id="hL3i"></div>
+  <div class="f"><label>النص الوصفي</label><textarea id="hSub" style="height:90px"></textarea></div>
+  <div class="f2">
+    <div class="f"><label>نص الزر الأول</label><input type="text" id="hB1"></div>
+    <div class="f"><label>رابط الزر الأول</label><input type="text" id="hB1L"></div>
+  </div>
+  <div class="f"><label>نص الزر الثاني</label><input type="text" id="hB2"></div>
+  <button class="btn-primary w100" onclick="saveHero()">حفظ Hero</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PROJECTS
+═══════════════════════════════════════ -->
+<div class="panel" id="p-projects">
+  <div class="panel-head">
+    <h2>المشاريع <span>(</span><span id="projCount">0</span><span>)</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-work" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab on" onclick="showTab('pj-list',this)">المشاريع الحالية</button>
+    <button class="tab" onclick="showTab('pj-add',this)">+ إضافة مشروع</button>
+  </div>
+
+  <div class="tab-panel on" id="pj-list">
+    <div class="item-list" id="projList"></div>
+  </div>
+
+  <div class="tab-panel" id="pj-add">
+    <div class="f"><label>اسم المشروع *</label><input type="text" id="pjT" placeholder="مثال: هوية شركة X"></div>
+    <div class="f2">
+      <div class="f"><label>العميل *</label><input type="text" id="pjCl"></div>
+      <div class="f"><label>السنة</label><input type="text" id="pjYr" placeholder="2025"></div>
+    </div>
+    <div class="f"><label>التصنيف</label>
+      <select id="pjCt">
+        <option>منصات التواصل الاجتماعي</option><option>الهوية البصرية</option>
+        <option>موشن جرافيك</option><option>حملة تسويقية</option>
+        <option>حملة مؤثرين</option><option>تصوير منتجات</option>
+        <option>موقع إلكتروني</option><option>أخرى</option>
+      </select>
+    </div>
+    <div class="f"><label>الوصف</label><textarea id="pjDs" style="height:80px"></textarea></div>
+    <div class="f"><label>رابط خارجي (اختياري)</label><input type="url" id="pjLk" placeholder="https://..."></div>
+    <div class="hr"></div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:10px;letter-spacing:1px">📸 صور المشروع (غلاف + معرض — مفتوح)</p>
+    <div class="gal-grid" id="addPjGal">
+      <div class="gal-add" title="إضافة صورة">
+        <input type="file" accept="image/*" multiple onchange="addGalImages(event,'addPjGal',null)">
+        <span>+</span>
+      </div>
+    </div>
+    <p style="color:var(--muted);font-size:11px;margin-top:8px">أو ابحث في Pexels ↓</p>
+    <div class="pexels-row" style="margin-top:8px">
+      <input type="text" id="pxAddQ" placeholder="ابحث بالعربي أو الإنجليزي...">
+      <button class="btn-secondary" onclick="pexelsSearch('pxAddQ','pxAddGrid','addPjGal',null)">بحث 🔍</button>
+    </div>
+    <div class="pexels-grid" id="pxAddGrid"></div>
+    <div class="pexels-attr">الصور من <a href="https://pexels.com" target="_blank" style="color:var(--accent)">Pexels</a></div>
+    <div class="hr"></div>
+    <button class="btn-primary w100" onclick="addProject()">إضافة المشروع ✦</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SERVICES
+═══════════════════════════════════════ -->
+<div class="panel" id="p-services">
+  <div class="panel-head">
+    <h2>الخدمات <span>(</span><span id="svcCount">0</span><span>)</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-services" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div class="item-list" id="svcList"></div>
+  <div class="hr"></div>
+  <p style="font-size:13px;font-weight:700;margin-bottom:14px">+ إضافة خدمة</p>
+  <div class="f"><label>العنوان *</label><input type="text" id="svT"></div>
+  <div class="f"><label>الوصف القصير</label><textarea id="svD" style="height:70px"></textarea></div>
+  <div class="f"><label>تفاصيل الخدمة (كل سطر = نقطة)</label><textarea id="svI" style="height:90px" placeholder="إدارة Meta & TikTok&#10;كتابة المحتوى&#10;تصميم المواد"></textarea></div>
+  <button class="btn-primary w100" onclick="addSvc()">إضافة الخدمة</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     CLIENTS
+═══════════════════════════════════════ -->
+<div class="panel" id="p-clients">
+  <div class="panel-head">
+    <h2>العملاء <span>(</span><span id="clCount">0</span><span>)</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-clients" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div class="item-list" id="clList"></div>
+  <div class="hr"></div>
+  <p style="font-size:13px;font-weight:700;margin-bottom:14px">+ إضافة عميل</p>
+  <div class="f"><label>اسم العميل *</label><input type="text" id="clN"></div>
+  <div class="uz"><input type="file" accept="image/*" onchange="upSingle(event,'clLogoB64','clPrev')"><div class="uz-ico">🏷</div><p>شعار العميل — <b>اضغط للرفع</b></p></div>
+  <div class="uprev" id="clPrev"></div>
+  <input type="hidden" id="clLogoB64">
+  <div class="f" style="margin-top:8px"><label>أو رابط الشعار</label><input type="url" id="clLogoUrl" placeholder="https://..."></div>
+  <div class="f"><label>رابط موقع العميل</label><input type="url" id="clLink" placeholder="https://..."></div>
+  <button class="btn-primary w100" onclick="addClient()">إضافة العميل</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     TEAM
+═══════════════════════════════════════ -->
+<div class="panel" id="p-team">
+  <div class="panel-head">
+    <h2>الفريق <span>(</span><span id="tmCount">0</span><span>)</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-team" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div class="item-list" id="tmList"></div>
+  <div class="hr"></div>
+  <p style="font-size:13px;font-weight:700;margin-bottom:14px">+ إضافة عضو</p>
+  <div class="f"><label>الاسم *</label><input type="text" id="tmN"></div>
+  <div class="f"><label>الدور / المسمى الوظيفي</label><input type="text" id="tmR" placeholder="مدير إبداعي"></div>
+  <div class="uz"><input type="file" accept="image/*" onchange="upSingle(event,'tmImgB64','tmPrev')"><div class="uz-ico">👤</div><p>صورة العضو — <b>اضغط للرفع</b></p></div>
+  <div class="uprev" id="tmPrev"></div>
+  <input type="hidden" id="tmImgB64">
+  <button class="btn-primary w100" onclick="addTeam()">إضافة العضو</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     STATS
+═══════════════════════════════════════ -->
+<div class="panel" id="p-stats">
+  <div class="panel-head">
+    <h2>الإحصاءات <span>والأرقام</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-stats" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div id="statsList"></div>
+  <button class="btn-secondary" onclick="addStatRow()" style="margin-bottom:16px">+ إضافة رقم</button>
+  <button class="btn-primary w100" onclick="saveStats()">حفظ الأرقام</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     ABOUT
+═══════════════════════════════════════ -->
+<div class="panel" id="p-about">
+  <div class="panel-head"><h2>صفحة <span>من نحن</span></h2></div>
+  <div class="f"><label>النص التمهيدي (يظهر في Hero)</label><textarea id="aIntro" style="height:80px"></textarea></div>
+  <div class="f"><label>عنوان قسم القصة</label><input type="text" id="aStT"></div>
+  <div class="f"><label>الفقرة الأولى</label><textarea id="aP1"></textarea></div>
+  <div class="f"><label>الفقرة الثانية</label><textarea id="aP2"></textarea></div>
+  <button class="btn-primary w100" onclick="saveAbout()">حفظ</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     CONTACT
+═══════════════════════════════════════ -->
+<div class="panel" id="p-contact">
+  <div class="panel-head">
+    <h2>قسم <span>التواصل</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-contact" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div class="f"><label>البريد الإلكتروني</label><input type="email" id="ctE"></div>
+  <div class="f"><label>العنوان / الموقع</label><input type="text" id="ctA"></div>
+  <div class="f"><label>رقم واتساب (صيغة دولية)</label><input type="text" id="ctW" placeholder="966501234567"></div>
+  <div class="f"><label>وصف قسم التواصل</label><textarea id="ctD"></textarea></div>
+  <button class="btn-primary w100" onclick="saveContact()">حفظ</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════ -->
+<div class="panel" id="p-footer">
+  <div class="panel-head">
+    <h2>التذييل <span>Footer</span></h2>
+    <div class="vis-toggle">إظهار القسم<button class="tog on" id="tv-footer" onclick="this.classList.toggle('on')"></button></div>
+  </div>
+  <div class="f"><label>وصف الوكالة في التذييل</label><textarea id="ftD"></textarea></div>
+  <div class="f"><label>العنوان</label><input type="text" id="ftA"></div>
+  <div class="f"><label>نص حقوق النشر</label><input type="text" id="ftC"></div>
+  <button class="btn-primary w100" onclick="saveFooter()">حفظ</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     SOCIAL
+═══════════════════════════════════════ -->
+<div class="panel" id="p-social">
+  <div class="panel-head"><h2>روابط <span>التواصل الاجتماعي</span></h2></div>
+  <div class="f"><label>Instagram</label><input type="url" id="sIn" placeholder="https://instagram.com/..."></div>
+  <div class="f"><label>X (Twitter)</label><input type="url" id="sX" placeholder="https://x.com/..."></div>
+  <div class="f"><label>Behance</label><input type="url" id="sBe" placeholder="https://behance.net/..."></div>
+  <div class="f"><label>LinkedIn</label><input type="url" id="sLi" placeholder="https://linkedin.com/..."></div>
+  <div class="f"><label>TikTok</label><input type="url" id="sTk" placeholder="https://tiktok.com/..."></div>
+  <div class="f"><label>Linktree</label><input type="url" id="sLt" placeholder="https://linktr.ee/bahara.cs"></div>
+  <button class="btn-primary w100" onclick="saveSocial()">حفظ الروابط</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PEXELS LIBRARY
+═══════════════════════════════════════ -->
+<div class="panel" id="p-pexels">
+  <div class="panel-head"><h2>مكتبة <span>Pexels</span></h2></div>
+  <div class="info-box">ابحث عن صور احترافية مجانية وأضفها للمشاريع مباشرة. تحتاج Pexels API Key في ملف .env</div>
+  <div class="pexels-row">
+    <input type="text" id="pxMainQ" placeholder="ابحث بالعربي أو الإنجليزي...">
+    <select id="pxOrient" style="width:130px;background:var(--surf);border:1px solid var(--border);color:var(--text);padding:10px 10px;font-family:var(--fb);font-size:12px;outline:none;border-radius:0">
+      <option value="landscape">أفقي</option>
+      <option value="portrait">رأسي</option>
+      <option value="square">مربع</option>
+    </select>
+    <button class="btn-primary" onclick="pexelsMainSearch()">بحث 🔍</button>
+  </div>
+  <div class="pexels-grid" id="pxMainGrid" style="margin-top:12px"><div class="pexels-load">ابدأ البحث للحصول على نتائج</div></div>
+  <div style="display:flex;gap:8px;margin-top:10px">
+    <button class="btn-secondary" onclick="pexelsLoadMore()" id="pxMore" style="display:none">تحميل المزيد</button>
+  </div>
+  <div class="pexels-attr" style="margin-top:12px">الصور من <a href="https://pexels.com" target="_blank" style="color:var(--accent)">Pexels.com</a> — مجانية للاستخدام التجاري</div>
+  <div id="pxSelected" style="margin-top:16px;display:none">
+    <div class="hr"></div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px">الصور المختارة — انسخ الروابط لاستخدامها في المشاريع</p>
+    <div id="pxSelectedList"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PASSWORD
+═══════════════════════════════════════ -->
+<div class="panel" id="p-password">
+  <div class="panel-head"><h2>تغيير <span>كلمة المرور</span></h2></div>
+  <div class="f"><label>كلمة المرور الجديدة</label><input type="password" id="pwN"></div>
+  <div class="f"><label>تأكيد كلمة المرور</label><input type="password" id="pwC"></div>
+  <button class="btn-primary w100" onclick="changePw()">تغيير كلمة المرور</button>
+</div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /admin-layout -->
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════
+// TOKEN & AUTH
+// ═══════════════════════════════════
+let token = localStorage.getItem('bahara_admin_token');
+let siteData = {};
+let pexelsPage = 1, pexelsQuery = '';
+
+async function api(method, path, body) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  if (r.status === 401) { logout(); return null; }
+  return r.json();
+}
+
+async function doLogin() {
+  const pw = document.getElementById('passIn').value;
+  try {
+    const r = await fetch('/api/admin/login', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ password: pw })
+    });
+    const data = await r.json();
+    if (data.token) {
+      token = data.token;
+      localStorage.setItem('bahara_admin_token', token);
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('adminLayout').style.display = 'flex';
+      await loadSiteData();
+    } else {
+      const err = document.getElementById('loginErr');
+      err.style.display = 'block';
+      setTimeout(() => err.style.display = 'none', 3000);
+    }
+  } catch(e) { toast('خطأ في الاتصال بالسيرفر', true); }
+}
+
+function logout() {
+  localStorage.removeItem('bahara_admin_token');
+  document.getElementById('adminLayout').style.display = 'none';
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('passIn').value = '';
+  token = null;
+}
+
+async function initAdmin() {
+  if (token) {
+    try {
+      const r = await fetch('/api/admin/site', { headers: { Authorization: 'Bearer ' + token } });
+      if (r.status === 401) { logout(); return; }
+      document.getElementById('loginPage').style.display = 'none';
+      document.getElementById('adminLayout').style.display = 'flex';
+      siteData = await r.json();
+      populateAll();
+    } catch { logout(); }
+  }
+}
+
+async function loadSiteData() {
+  const data = await api('GET', '/api/admin/site');
+  if (data) { siteData = data; populateAll(); }
+}
+
+// ═══════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════
+const panelTitles = {
+  'identity':'الهوية والألوان','typography':'الطباعة والخطوط','backgrounds':'الخلفيات',
+  'sections':'إظهار وإخفاء الأقسام','css':'CSS مخصص','hero':'قسم Hero',
+  'projects':'المشاريع','services':'الخدمات','clients':'العملاء','team':'الفريق',
+  'stats':'الإحصاءات','about':'من نحن','contact':'التواصل','footer':'التذييل',
+  'social':'التواصل الاجتماعي','pexels':'مكتبة Pexels','password':'كلمة المرور'
+};
+
+function sp(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.sb-btn').forEach(b => b.classList.remove('on'));
+  document.getElementById('p-' + name).classList.add('on');
+  btn.classList.add('on');
+  const parts = (panelTitles[name] || name).split(' ');
+  document.getElementById('topbarTitle').innerHTML = parts[0] + (parts.length > 1 ? ' <span>' + parts.slice(1).join(' ') + '</span>' : '');
+  if (name === 'projects') renderProjects();
+  if (name === 'services') renderServices();
+  if (name === 'clients') renderClients();
+  if (name === 'team') renderTeam();
+  if (name === 'stats') renderStats();
+  if (name === 'sections') populateSections();
+}
+
+function showTab(id, btn) {
+  const parent = btn.closest('.panel, .item-edit');
+  parent.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  parent.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById(id).classList.add('on');
+}
+
+// ═══════════════════════════════════
+// POPULATE FIELDS
+// ═══════════════════════════════════
+function populateAll() {
+  const d = siteData;
+  // Identity
+  document.getElementById('gName').value = d.g?.name || '';
+  const pairs = [['cBg','cBgT',d.g?.bg],['cAc','cAcT',d.g?.accent],['cSf','cSfT',d.g?.surf],['cBg2','cBg2T',d.g?.bg2],['cTx','cTxT',d.g?.text],['cMu','cMuT',d.g?.muted],['cBo','cBoT',d.g?.border],['cStats','cStatsT',d.backgrounds?.statsBg||'#1400ff']];
+  pairs.forEach(([ci,ti,v]) => { const c=document.getElementById(ci),t=document.getElementById(ti); if(c&&v)c.value=v; if(t&&v)t.value=v; });
+  // Logo size
+  const ls = parseFloat(d.typo?.logoSize || '68'); document.getElementById('logoSz').value=ls; document.getElementById('logoSzV').textContent=ls+'px';
+  showLogoPreview(d.g?.logoUrl, d.g?.logoSvgBlue);
+  // Typo
+  const t = d.typo || {};
+  document.getElementById('gFont').value = d.g?.font || 'ThmanyahSerif';
+  document.getElementById('tHeroSz').value = t.heroSize || '';
+  const lh=parseFloat(t.heroLH||0.92); document.getElementById('tHeroLH').value=lh; document.getElementById('tHeroLHv').textContent=lh;
+  const ls2=parseFloat(t.heroLS||'-2'); document.getElementById('tHeroLS').value=ls2; document.getElementById('tHeroLHv').textContent=ls2+'px';
+  document.getElementById('tHeroW').value = t.heroWeight || '900';
+  document.getElementById('tH2Sz').value = t.h2Size || '';
+  const ls3=parseFloat(t.h2LS||'-1.5'); document.getElementById('tH2LS').value=ls3; document.getElementById('tH2LSv').textContent=ls3+'px';
+  document.getElementById('tH2W').value = t.h2Weight || '900';
+  document.getElementById('tBodySz').value = t.bodySize || '';
+  const blh=parseFloat(t.bodyLH||1.85); document.getElementById('tBodyLH').value=blh; document.getElementById('tBodyLHv').textContent=blh;
+  // Backgrounds
+  const b = d.backgrounds || {};
+  document.getElementById('bgGlow1').value = b.heroGlow1 || '';
+  document.getElementById('bgGlow2').value = b.heroGlow2 || '';
+  document.getElementById('bgGrid').value = b.heroGridColor || '';
+  document.getElementById('bgShip').value = b.shipEmoji || '⛵';
+  document.getElementById('togShip').classList.toggle('on', b.ship !== false);
+  const bgSC = b.statsBg || '#1400ff'; document.getElementById('bgStats').value=bgSC; document.getElementById('bgStatsT').value=bgSC;
+  if (b.heroImg) { document.getElementById('bgHeroImg').src=b.heroImg; document.getElementById('bgHeroUrl').value=b.heroImg; document.getElementById('bgHeroPreview').style.display='block'; }
+  // Hero
+  const h = d.hero || {};
+  document.getElementById('hTag').value=h.tag||''; document.getElementById('hL1i').value=h.l1||'';
+  document.getElementById('hL2i').value=h.l2||''; document.getElementById('hL3i').value=h.l3||'';
+  document.getElementById('hSub').value=h.sub||''; document.getElementById('hB1').value=h.b1||'';
+  document.getElementById('hB1L').value=h.b1l||''; document.getElementById('hB2').value=h.b2||'';
+  document.getElementById('tv-hero').classList.toggle('on', d.sections?.hero !== false);
+  document.getElementById('tv-work').classList.toggle('on', d.sections?.work !== false);
+  document.getElementById('tv-services').classList.toggle('on', d.sections?.services !== false);
+  document.getElementById('tv-clients').classList.toggle('on', d.sections?.clients !== false);
+  document.getElementById('tv-stats').classList.toggle('on', d.sections?.stats !== false);
+  document.getElementById('tv-contact').classList.toggle('on', d.sections?.contact !== false);
+  document.getElementById('tv-footer').classList.toggle('on', d.sections?.footer !== false);
+  document.getElementById('tv-team').classList.toggle('on', d.sections?.abTeam !== false);
+  // About
+  const a = d.about || {};
+  document.getElementById('aIntro').value=a.intro||''; document.getElementById('aStT').value=a.stTitle||'';
+  document.getElementById('aP1').value=a.p1||''; document.getElementById('aP2').value=a.p2||'';
+  // Contact
+  const c = d.contact || {};
+  document.getElementById('ctE').value=c.email||''; document.getElementById('ctA').value=c.addr||'';
+  document.getElementById('ctW').value=c.wa||''; document.getElementById('ctD').value=c.desc||'';
+  // Social
+  const s = d.social || {};
+  document.getElementById('sIn').value=s.insta||''; document.getElementById('sX').value=s.x||'';
+  document.getElementById('sBe').value=s.behance||''; document.getElementById('sLi').value=s.linkedin||'';
+  document.getElementById('sTk').value=s.tiktok||''; document.getElementById('sLt').value=s.linktree||'';
+  // Footer
+  const f = d.footer || {};
+  document.getElementById('ftD').value=f.desc||''; document.getElementById('ftA').value=f.addr||''; document.getElementById('ftC').value=f.copy||'';
+  // CSS
+  document.getElementById('cssEd').value=d.customCSS||'';
+  // Counts
+  renderProjects(); renderServices(); renderClients(); renderTeam();
+  populateSections();
+  setupColorSync();
+}
+
+function showLogoPreview(url, svgBlue) {
+  const el = document.getElementById('logoPreviewImg');
+  if (!el) return;
+  if (url) el.innerHTML = `<img src="${url}" style="max-height:60px;max-width:200px;object-fit:contain">`;
+  else if (svgBlue) el.innerHTML = `<div style="background:#0a0a1e;padding:10px;border-radius:2px">${svgBlue.replace(/<svg /,'<svg style="height:50px;width:auto" ')}</div>`;
+  else el.textContent = 'لا يوجد شعار';
+}
+
+function setupColorSync() {
+  const pairs=[['cBg','cBgT'],['cAc','cAcT'],['cSf','cSfT'],['cBg2','cBg2T'],['cTx','cTxT'],['cMu','cMuT'],['cBo','cBoT'],['cStats','cStatsT'],['bgStats','bgStatsT']];
+  pairs.forEach(([ci,ti]) => {
+    const c=document.getElementById(ci),t=document.getElementById(ti); if(!c||!t) return;
+    c.oninput=() => t.value=c.value;
+    t.oninput=() => { if(/^#[0-9A-Fa-f]{6}$/.test(t.value)) c.value=t.value; };
+  });
+}
+
+function populateSections() {
+  const s = siteData.sections || {};
+  const map = { 'hero':true,'clients':true,'work':true,'services':true,'stats':true,'contact':true,'footer':true };
+  Object.keys(map).forEach(k => {
+    const el = document.getElementById('ts-' + k);
+    if (el) el.classList.toggle('on', s[k] !== false);
+  });
+  const asSections = siteData.aboutSections || {};
+  ['hero','who','vals','appr','team'].forEach(k => {
+    const el = document.getElementById('ts-ab-' + k);
+    if (el) el.classList.toggle('on', asSections[k] !== false);
+  });
+}
+
+function updateFontPreview() {
+  const font = document.getElementById('gFont').value;
+  const prev = document.getElementById('fontPrev');
+  if (font === 'ThmanyahSerif') prev.style.fontFamily = "'ThmanyahSerif','Tajawal',sans-serif";
+  else { loadGFont(font); prev.style.fontFamily = `'${font}',sans-serif`; }
+}
+
+function loadGFont(f) {
+  const m = {'Cairo':'Cairo','Noto Kufi Arabic':'Noto+Kufi+Arabic'};
+  const fn = m[f]; if (!fn) return;
+  if (!document.querySelector(`link[data-gf="${f}"]`)) {
+    const l = document.createElement('link'); l.rel='stylesheet';
+    l.href=`https://fonts.googleapis.com/css2?family=${fn}:wght@400;700;900&display=swap`; l.dataset.gf=f; document.head.appendChild(l);
+  }
+}
+
+// ═══════════════════════════════════
+// SAVE FUNCTIONS
+// ═══════════════════════════════════
+function showSaved() { const b=document.getElementById('saveBadge'); b.classList.add('show'); setTimeout(()=>b.classList.remove('show'),2500); }
+
+async function saveIdentity() {
+  const g = siteData.g || {};
+  g.name = document.getElementById('gName').value;
+  const ls = document.getElementById('logoSz').value;
+  if (!siteData.typo) siteData.typo = {};
+  siteData.typo.logoSize = ls + 'px';
+  siteData.g = g;
+  const r = await api('PATCH', '/api/admin/site/g', g);
+  await api('PATCH', '/api/admin/site/typo', siteData.typo);
+  if (r?.ok) { toast('✦ تم حفظ الشعار'); showSaved(); }
+}
+
+async function saveColors() {
+  const g = siteData.g || {};
+  g.bg=document.getElementById('cBgT').value; g.accent=document.getElementById('cAcT').value;
+  g.surf=document.getElementById('cSfT').value; g.bg2=document.getElementById('cBg2T').value;
+  g.text=document.getElementById('cTxT').value; g.muted=document.getElementById('cMuT').value;
+  g.border=document.getElementById('cBoT').value;
+  if (!siteData.backgrounds) siteData.backgrounds = {};
+  siteData.backgrounds.statsBg = document.getElementById('cStatsT').value;
+  siteData.g = g;
+  await api('PATCH', '/api/admin/site/g', g);
+  await api('PATCH', '/api/admin/site/backgrounds', siteData.backgrounds);
+  toast('✦ تم حفظ الألوان'); showSaved();
+}
+
+async function saveTypo() {
+  const t = {
+    heroSize: document.getElementById('tHeroSz').value,
+    heroLH: document.getElementById('tHeroLH').value,
+    heroLS: document.getElementById('tHeroLS').value + 'px',
+    heroWeight: document.getElementById('tHeroW').value,
+    h2Size: document.getElementById('tH2Sz').value,
+    h2LS: document.getElementById('tH2LS').value + 'px',
+    h2Weight: document.getElementById('tH2W').value,
+    bodySize: document.getElementById('tBodySz').value,
+    bodyLH: document.getElementById('tBodyLH').value,
+    logoSize: document.getElementById('logoSz').value + 'px'
+  };
+  siteData.g.font = document.getElementById('gFont').value;
+  await api('PATCH', '/api/admin/site/typo', t);
+  await api('PATCH', '/api/admin/site/g', siteData.g);
+  toast('✦ تم حفظ الطباعة'); showSaved();
+}
+
+async function saveBgs() {
+  const b = siteData.backgrounds || {};
+  b.heroGlow1 = document.getElementById('bgGlow1').value;
+  b.heroGlow2 = document.getElementById('bgGlow2').value;
+  b.heroGridColor = document.getElementById('bgGrid').value;
+  b.ship = document.getElementById('togShip').classList.contains('on');
+  b.shipEmoji = document.getElementById('bgShip').value;
+  b.statsBg = document.getElementById('bgStatsT').value;
+  const imgUrl = document.getElementById('bgHeroUrl').value;
+  if (imgUrl) b.heroImg = imgUrl;
+  siteData.backgrounds = b;
+  await api('PATCH', '/api/admin/site/backgrounds', b);
+  toast('✦ تم حفظ الخلفيات'); showSaved();
+}
+
+async function saveSections() {
+  const s = {};
+  ['hero','clients','work','services','stats','contact','footer'].forEach(k => {
+    const el = document.getElementById('ts-' + k); s[k] = el ? el.classList.contains('on') : true;
+  });
+  const asSec = {};
+  ['hero','who','vals','appr','team'].forEach(k => {
+    const el = document.getElementById('ts-ab-' + k); asSec[k] = el ? el.classList.contains('on') : true;
+  });
+  // include panel-level toggles too
+  ['hero','work','services','clients','stats','contact','footer'].forEach(k => {
+    const el = document.getElementById('tv-' + k); if (el) s[k] = el.classList.contains('on');
+  });
+  siteData.sections = s; siteData.aboutSections = asSec;
+  await api('PATCH', '/api/admin/site/sections', s);
+  await api('PATCH', '/api/admin/site/aboutSections', asSec);
+  toast('✦ تم حفظ إعدادات الأقسام'); showSaved();
+}
+
+async function saveCSS() {
+  const css = document.getElementById('cssEd').value;
+  siteData.customCSS = css;
+  await api('PATCH', '/api/admin/site/customCSS', css);
+  toast('✦ تم تطبيق CSS'); showSaved();
+}
+
+async function clearCSS() {
+  document.getElementById('cssEd').value = '';
+  siteData.customCSS = '';
+  await api('PATCH', '/api/admin/site/customCSS', '');
+  toast('تم مسح CSS المخصص'); showSaved();
+}
+
+async function saveHero() {
+  const h = {
+    tag: document.getElementById('hTag').value,
+    l1: document.getElementById('hL1i').value, l2: document.getElementById('hL2i').value, l3: document.getElementById('hL3i').value,
+    sub: document.getElementById('hSub').value,
+    b1: document.getElementById('hB1').value, b1l: document.getElementById('hB1L').value,
+    b2: document.getElementById('hB2').value
+  };
+  await api('PATCH', '/api/admin/site/hero', h);
+  // also save section visibility
+  const s = siteData.sections || {};
+  s.hero = document.getElementById('tv-hero').classList.contains('on');
+  await api('PATCH', '/api/admin/site/sections', s);
+  toast('✦ تم حفظ Hero'); showSaved();
+}
+
+async function saveAbout() {
+  const a = { intro:document.getElementById('aIntro').value, stTitle:document.getElementById('aStT').value, p1:document.getElementById('aP1').value, p2:document.getElementById('aP2').value };
+  await api('PATCH', '/api/admin/site/about', a);
+  toast('✦ تم الحفظ'); showSaved();
+}
+
+async function saveContact() {
+  const c = { email:document.getElementById('ctE').value, addr:document.getElementById('ctA').value, wa:document.getElementById('ctW').value, desc:document.getElementById('ctD').value };
+  await api('PATCH', '/api/admin/site/contact', c);
+  const s = siteData.sections || {}; s.contact = document.getElementById('tv-contact').classList.contains('on');
+  await api('PATCH', '/api/admin/site/sections', s);
+  toast('✦ تم الحفظ'); showSaved();
+}
+
+async function saveSocial() {
+  const s = { insta:document.getElementById('sIn').value, x:document.getElementById('sX').value, behance:document.getElementById('sBe').value, linkedin:document.getElementById('sLi').value, tiktok:document.getElementById('sTk').value, linktree:document.getElementById('sLt').value };
+  await api('PATCH', '/api/admin/site/social', s);
+  toast('✦ تم الحفظ'); showSaved();
+}
+
+async function saveFooter() {
+  const f = { desc:document.getElementById('ftD').value, addr:document.getElementById('ftA').value, copy:document.getElementById('ftC').value };
+  await api('PATCH', '/api/admin/site/footer', f);
+  const s = siteData.sections || {}; s.footer = document.getElementById('tv-footer').classList.contains('on');
+  await api('PATCH', '/api/admin/site/sections', s);
+  toast('✦ تم الحفظ'); showSaved();
+}
+
+async function saveStats() {
+  const stats = [];
+  document.querySelectorAll('#statsList .stat-row').forEach(r => {
+    const v=r.querySelector('.sv').value, l=r.querySelector('.sl').value;
+    if (v && l) stats.push({v, l});
+  });
+  await api('PATCH', '/api/admin/site/stats', stats);
+  const s = siteData.sections || {}; s.stats = document.getElementById('tv-stats').classList.contains('on');
+  await api('PATCH', '/api/admin/site/sections', s);
+  toast('✦ تم حفظ الأرقام'); showSaved();
+}
+
+async function changePw() {
+  const n=document.getElementById('pwN').value, c=document.getElementById('pwC').value;
+  if (!n || n !== c) { toast('كلمات المرور غير متطابقة', true); return; }
+  if (n.length < 6) { toast('يجب 6 أحرف على الأقل', true); return; }
+  const r = await api('POST', '/api/admin/change-password', { newPassword: n });
+  if (r?.ok) { toast('✦ تم تغيير كلمة المرور'); document.getElementById('pwN').value=''; document.getElementById('pwC').value=''; }
+}
+
+// ═══════════════════════════════════
+// LOGO UPLOAD
+// ═══════════════════════════════════
+async function uploadLogo(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const fd = new FormData(); fd.append('logo', file);
+  try {
+    const r = await fetch('/api/admin/upload/logo', { method:'POST', headers:{ Authorization:'Bearer '+token }, body:fd });
+    const data = await r.json();
+    if (data.url) {
+      siteData.g.logoUrl = data.url;
+      showLogoPreview(data.url, null);
+      toast('✦ تم رفع الشعار');
+    }
+  } catch(e) { toast('خطأ في رفع الملف', true); }
+}
+
+async function resetLogo() {
+  siteData.g.logoUrl = '';
+  await api('PATCH', '/api/admin/site/g', siteData.g);
+  showLogoPreview('', siteData.g.logoSvgBlue);
+  toast('تم العودة للشعار الافتراضي');
+}
+
+async function uploadBgImg(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const fd = new FormData(); fd.append('image', file);
+  const r = await fetch('/api/admin/upload/image', { method:'POST', headers:{ Authorization:'Bearer '+token }, body:fd });
+  const data = await r.json();
+  if (data.url) {
+    document.getElementById('bgHeroUrl').value = data.url;
+    document.getElementById('bgHeroImg').src = data.url;
+    document.getElementById('bgHeroPreview').style.display = 'block';
+    toast('✦ تم رفع الصورة');
+  }
+}
+
+function clearBgImg() {
+  document.getElementById('bgHeroUrl').value = '';
+  document.getElementById('bgHeroPreview').style.display = 'none';
+  if (!siteData.backgrounds) siteData.backgrounds = {};
+  siteData.backgrounds.heroImg = '';
+  api('PATCH', '/api/admin/site/backgrounds', siteData.backgrounds);
+  toast('تم مسح صورة الخلفية');
+}
+
+// ═══════════════════════════════════
+// PROJECTS
+// ═══════════════════════════════════
+// Store pending images for new project
+let pendingPjImages = [];
+
+function renderProjects() {
+  const projects = siteData.projects || [];
+  document.getElementById('projCount').textContent = projects.length;
+  const list = document.getElementById('projList');
+  if (!projects.length) { list.innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted);font-size:13px">لا توجد مشاريع بعد</div>'; return; }
+  const ab = t => t.split(' ').map(w=>w[0]||'').join('').substring(0,2).toUpperCase();
+  list.innerHTML = projects.map(p => `
+    <div class="item-card ${p.visible===false?'hidden-item':''}" id="pc-${p.id}">
+      <div class="item-head">
+        <div class="item-thumb">${p.cover?`<img src="${p.cover}" alt="${p.title}" onerror="this.style.display='none'">`:`<span>${ab(p.title)}</span>`}</div>
+        <div class="item-info">
+          <div class="item-name">${p.title}</div>
+          <div class="item-sub">${p.client} · ${p.year}</div>
+          <span class="item-tag">${p.cat}</span>
+          ${p.visible===false?'<span class="badge badge-red" style="margin-right:4px">مخفي</span>':'<span class="badge badge-green" style="margin-right:4px">ظاهر</span>'}
+        </div>
+        <div class="item-actions">
+          <button class="btn-sm btn-vis ${p.visible===false?'is-hidden':''}" onclick="togglePjVis(${p.id},${p.visible!==false})">
+            ${p.visible===false?'👁 إظهار':'🚫 إخفاء'}
+          </button>
+          <button class="btn-sm btn-edit" onclick="toggleEdit('pj-edit-${p.id}')">✏️ تعديل</button>
+          <button class="btn-sm btn-del" onclick="delProject(${p.id})">🗑</button>
+        </div>
+      </div>
+      <div class="item-edit" id="pj-edit-${p.id}">
+        <div class="f"><label>اسم المشروع</label><input type="text" id="pje-t-${p.id}" value="${esc(p.title)}"></div>
+        <div class="f2">
+          <div class="f"><label>العميل</label><input type="text" id="pje-cl-${p.id}" value="${esc(p.client)}"></div>
+          <div class="f"><label>السنة</label><input type="text" id="pje-yr-${p.id}" value="${esc(p.year)}"></div>
+        </div>
+        <div class="f"><label>التصنيف</label>
+          <select id="pje-ct-${p.id}">
+            ${['منصات التواصل الاجتماعي','الهوية البصرية','موشن جرافيك','حملة تسويقية','حملة مؤثرين','تصوير منتجات','موقع إلكتروني','أخرى'].map(o=>`<option ${o===p.cat?'selected':''}>${o}</option>`).join('')}
+          </select>
+        </div>
+        <div class="f"><label>الوصف</label><textarea id="pje-ds-${p.id}" style="height:70px">${esc(p.desc)}</textarea></div>
+        <div class="f"><label>رابط خارجي</label><input type="url" id="pje-lk-${p.id}" value="${esc(p.link)}"></div>
+        <div class="hr"></div>
+        <p style="font-size:11px;color:var(--muted);margin-bottom:10px;letter-spacing:1px">📸 الصور (غلاف + معرض — انقر + للإضافة)</p>
+        <div class="gal-grid" id="pje-gal-${p.id}"></div>
+        <div class="pexels-row" style="margin-top:10px">
+          <input type="text" id="pxe-q-${p.id}" placeholder="بحث Pexels...">
+          <button class="btn-secondary" onclick="pexelsSearch('pxe-q-${p.id}','pxe-g-${p.id}','pje-gal-${p.id}',${p.id})">🔍</button>
+        </div>
+        <div class="pexels-grid" id="pxe-g-${p.id}"></div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="updateProject(${p.id})">حفظ التعديلات</button>
+          <button class="btn-secondary" onclick="toggleEdit('pj-edit-${p.id}')">إلغاء</button>
+        </div>
+      </div>
+    </div>`).join('');
+  // populate galleries
+  projects.forEach(p => renderProjectGallery(p));
+}
+
+function renderProjectGallery(p) {
+  const galEl = document.getElementById(`pje-gal-${p.id}`);
+  if (!galEl) return;
+  const imgs = [p.cover, ...(p.gallery||[])].filter(Boolean);
+  let html = imgs.map((src,i) => `
+    <div class="gal-item">
+      <img src="${src}" alt="">
+      <button class="gal-del" onclick="removePjImg(${p.id},${i},'${src}')">✕</button>
+    </div>`).join('');
+  html += `<div class="gal-add" title="إضافة صورة"><input type="file" accept="image/*" multiple onchange="addGalImages(event,'pje-gal-${p.id}',${p.id})"><span>+</span></div>`;
+  galEl.innerHTML = html;
+}
+
+async function removePjImg(pjId, idx, src) {
+  const p = siteData.projects.find(x => x.id == pjId); if (!p) return;
+  const allImgs = [p.cover, ...(p.gallery||[])].filter(Boolean);
+  if (idx === 0 && allImgs[0] === p.cover) p.cover = '';
+  else p.gallery = p.gallery.filter(g => g !== src);
+  await api('PUT', `/api/admin/projects/${pjId}`, p);
+  siteData.projects = siteData.projects.map(x => x.id==pjId ? p : x);
+  renderProjectGallery(p);
+  toast('تم حذف الصورة');
+}
+
+async function addGalImages(event, galElId, pjId) {
+  const files = Array.from(event.target.files);
+  for (const file of files) {
+    const fd = new FormData(); fd.append('image', file);
+    const r = await fetch('/api/admin/upload/image', { method:'POST', headers:{ Authorization:'Bearer '+token }, body:fd });
+    const data = await r.json();
+    if (data.url) {
+      if (pjId) {
+        // update existing project
+        const p = siteData.projects.find(x => x.id == pjId);
+        if (p) {
+          if (!p.cover) p.cover = data.url;
+          else p.gallery = [...(p.gallery||[]), data.url];
+          await api('PUT', `/api/admin/projects/${pjId}`, p);
+          siteData.projects = siteData.projects.map(x => x.id==pjId ? p : x);
+          renderProjectGallery(p);
+        }
+      } else {
+        // pending for new project
+        pendingPjImages.push(data.url);
+        const galEl = document.getElementById(galElId);
+        if (galEl) {
+          const addBtn = galEl.querySelector('.gal-add');
+          const div = document.createElement('div'); div.className='gal-item';
+          div.innerHTML=`<img src="${data.url}" alt=""><button class="gal-del" onclick="this.parentElement.remove();pendingPjImages=pendingPjImages.filter(x=>x!=='${data.url}')">✕</button>`;
+          galEl.insertBefore(div, addBtn);
+        }
+      }
+    }
+  }
+  toast(`✦ تم رفع ${files.length} صورة`);
+}
+
+async function addProject() {
+  const t=document.getElementById('pjT').value.trim(), cl=document.getElementById('pjCl').value.trim();
+  if (!t || !cl) { toast('يرجى إدخال الاسم والعميل', true); return; }
+  const imgs = [...pendingPjImages];
+  const pj = {
+    title:t, client:cl, cat:document.getElementById('pjCt').value,
+    year:document.getElementById('pjYr').value||'2025',
+    desc:document.getElementById('pjDs').value, link:document.getElementById('pjLk').value,
+    cover: imgs[0]||'', gallery: imgs.slice(1), visible:true
+  };
+  const r = await api('POST', '/api/admin/projects', pj);
+  if (r?.id) {
+    siteData.projects = [r, ...(siteData.projects||[])];
+    renderProjects();
+    ['pjT','pjCl','pjYr','pjDs','pjLk'].forEach(id => document.getElementById(id).value='');
+    document.getElementById('addPjGal').innerHTML = `<div class="gal-add" title="إضافة صورة"><input type="file" accept="image/*" multiple onchange="addGalImages(event,'addPjGal',null)"><span>+</span></div>`;
+    pendingPjImages = [];
+    toast('✦ تم إضافة المشروع');
+  }
+}
+
+async function updateProject(id) {
+  const t=document.getElementById(`pje-t-${id}`).value.trim();
+  if (!t) { toast('اسم المشروع مطلوب', true); return; }
+  const p = siteData.projects.find(x => x.id == id);
+  const updated = {
+    ...p,
+    title:t, client:document.getElementById(`pje-cl-${id}`).value,
+    year:document.getElementById(`pje-yr-${id}`).value,
+    cat:document.getElementById(`pje-ct-${id}`).value,
+    desc:document.getElementById(`pje-ds-${id}`).value,
+    link:document.getElementById(`pje-lk-${id}`).value
+  };
+  const r = await api('PUT', `/api/admin/projects/${id}`, updated);
+  if (r?.id) {
+    siteData.projects = siteData.projects.map(x => x.id==id ? r : x);
+    renderProjects();
+    toast('✦ تم التحديث');
+  }
+}
+
+async function togglePjVis(id, currentlyVisible) {
+  await api('PATCH', `/api/admin/projects/${id}/visibility`, { visible: !currentlyVisible });
+  siteData.projects = siteData.projects.map(p => p.id==id ? {...p, visible:!currentlyVisible} : p);
+  renderProjects();
+  toast(currentlyVisible ? 'تم إخفاء المشروع' : '✦ تم إظهار المشروع');
+}
+
+async function delProject(id) {
+  if (!confirm('حذف هذا المشروع نهائياً؟')) return;
+  await api('DELETE', `/api/admin/projects/${id}`);
+  siteData.projects = siteData.projects.filter(p => p.id != id);
+  renderProjects(); toast('تم الحذف');
+}
+
+function toggleEdit(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+// ═══════════════════════════════════
+// SERVICES
+// ═══════════════════════════════════
+function renderServices() {
+  const svcs = siteData.services || [];
+  document.getElementById('svcCount').textContent = svcs.length;
+  const list = document.getElementById('svcList');
+  list.innerHTML = svcs.map(s => `
+    <div class="item-card ${s.visible===false?'hidden-item':''}">
+      <div class="item-head">
+        <div class="item-info">
+          <div class="item-name">${s.title}</div>
+          <div class="item-sub">${s.desc?.substring(0,60)||''}...</div>
+          ${s.visible===false?'<span class="badge badge-red">مخفي</span>':'<span class="badge badge-green">ظاهر</span>'}
+        </div>
+        <div class="item-actions">
+          <button class="btn-sm btn-vis ${s.visible===false?'is-hidden':''}" onclick="toggleSvcVis(${s.id},${s.visible!==false})">
+            ${s.visible===false?'👁 إظهار':'🚫 إخفاء'}
+          </button>
+          <button class="btn-sm btn-edit" onclick="toggleEdit('sve-${s.id}')">✏️ تعديل</button>
+          <button class="btn-sm btn-del" onclick="delSvc(${s.id})">🗑</button>
+        </div>
+      </div>
+      <div class="item-edit" id="sve-${s.id}">
+        <div class="f"><label>العنوان</label><input type="text" id="svei-t-${s.id}" value="${esc(s.title)}"></div>
+        <div class="f"><label>الوصف</label><textarea id="svei-d-${s.id}" style="height:60px">${esc(s.desc)}</textarea></div>
+        <div class="f"><label>التفاصيل (كل سطر = نقطة)</label><textarea id="svei-i-${s.id}" style="height:100px">${esc(s.items)}</textarea></div>
+        <div class="btn-row">
+          <button class="btn-primary" onclick="updateSvc(${s.id})">حفظ</button>
+          <button class="btn-secondary" onclick="toggleEdit('sve-${s.id}')">إلغاء</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+async function addSvc() {
+  const t=document.getElementById('svT').value.trim(); if (!t) { toast('أدخل العنوان', true); return; }
+  const s = {title:t, desc:document.getElementById('svD').value, items:document.getElementById('svI').value, visible:true};
+  const r = await api('POST', '/api/admin/services', s);
+  if (r?.id) { siteData.services = [...(siteData.services||[]), r]; renderServices(); ['svT','svD','svI'].forEach(id=>document.getElementById(id).value=''); toast('✦ تمت الإضافة'); }
+}
+
+async function updateSvc(id) {
+  const updated = { title:document.getElementById(`svei-t-${id}`).value, desc:document.getElementById(`svei-d-${id}`).value, items:document.getElementById(`svei-i-${id}`).value };
+  const r = await api('PUT', `/api/admin/services/${id}`, updated);
+  if (r?.id) { siteData.services=siteData.services.map(s=>s.id==id?r:s); renderServices(); toast('✦ تم التحديث'); }
+}
+
+async function toggleSvcVis(id, vis) {
+  await api('PUT', `/api/admin/services/${id}`, {visible:!vis});
+  siteData.services=siteData.services.map(s=>s.id==id?{...s,visible:!vis}:s); renderServices();
+  toast(vis?'تم الإخفاء':'✦ تم الإظهار');
+}
+
+async function delSvc(id) {
+  if (!confirm('حذف الخدمة؟')) return;
+  await api('DELETE', `/api/admin/services/${id}`);
+  siteData.services=siteData.services.filter(s=>s.id!=id); renderServices(); toast('تم الحذف');
+}
+
+// ═══════════════════════════════════
+// CLIENTS
+// ═══════════════════════════════════
+function renderClients() {
+  const cls = siteData.clients || [];
+  document.getElementById('clCount').textContent = cls.length;
+  const list = document.getElementById('clList');
+  list.innerHTML = cls.map(c => `
+    <div class="item-card ${c.visible===false?'hidden-item':''}">
+      <div class="item-head">
+        <div class="item-thumb">${c.logo?`<img src="${c.logo}" style="filter:brightness(0) invert(1);opacity:.6" onerror="this.style.display='none'">`:`<span style="font-size:11px">${c.name.substring(0,3)}</span>`}</div>
+        <div class="item-info">
+          <div class="item-name">${c.name}</div>
+          ${c.link?`<div class="item-sub">${c.link}</div>`:''}
+          ${c.visible===false?'<span class="badge badge-red">مخفي</span>':'<span class="badge badge-green">ظاهر</span>'}
+        </div>
+        <div class="item-actions">
+          <button class="btn-sm btn-vis ${c.visible===false?'is-hidden':''}" onclick="toggleClVis(${c.id},${c.visible!==false})">${c.visible===false?'👁':'🚫'}</button>
+          <button class="btn-sm btn-edit" onclick="toggleEdit('cle-${c.id}')">✏️</button>
+          <button class="btn-sm btn-del" onclick="delCl(${c.id})">🗑</button>
+        </div>
+      </div>
+      <div class="item-edit" id="cle-${c.id}">
+        <div class="f"><label>الاسم</label><input type="text" id="cle-n-${c.id}" value="${esc(c.name)}"></div>
+        <div class="f"><label>رابط الموقع</label><input type="url" id="cle-l-${c.id}" value="${esc(c.link)}"></div>
+        <div class="uz"><input type="file" accept="image/*" onchange="upAndSet(event,'cle-logo-${c.id}','cle-lprev-${c.id}')"><div class="uz-ico">🏷</div><p>رفع شعار جديد</p></div>
+        <input type="hidden" id="cle-logo-${c.id}" value="${esc(c.logo)}">
+        <div class="uprev" id="cle-lprev-${c.id}">${c.logo?`<img src="${c.logo}" style="filter:brightness(0) invert(1);opacity:.6">`:''}</div>
+        <div class="btn-row"><button class="btn-primary" onclick="updateCl(${c.id})">حفظ</button><button class="btn-secondary" onclick="toggleEdit('cle-${c.id}')">إلغاء</button></div>
+      </div>
+    </div>`).join('');
+}
+
+async function addClient() {
+  const nm=document.getElementById('clN').value.trim(); if (!nm) { toast('أدخل الاسم', true); return; }
+  const logo = document.getElementById('clLogoB64').value || document.getElementById('clLogoUrl').value || '';
+  // Upload if base64
+  let logoUrl = logo;
+  if (logo && logo.startsWith('data:')) {
+    const fd=new FormData(); fd.append('image', dataURLtoBlob(logo), 'logo.png');
+    const r=await fetch('/api/admin/upload/image',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+    const d=await r.json(); logoUrl=d.url||'';
+  }
+  const r=await api('POST','/api/admin/clients',{name:nm,logo:logoUrl,link:document.getElementById('clLink').value,visible:true});
+  if (r?.id) {
+    siteData.clients=[...(siteData.clients||[]),r]; renderClients();
+    ['clN','clLogoB64','clLogoUrl','clLink'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    document.getElementById('clPrev').innerHTML='';
+    toast('✦ تم الإضافة');
+  }
+}
+
+async function updateCl(id) {
+  const c = siteData.clients.find(x=>x.id==id); if (!c) return;
+  let logoUrl = document.getElementById(`cle-logo-${id}`).value;
+  if (logoUrl && logoUrl.startsWith('data:')) {
+    const fd=new FormData(); fd.append('image',dataURLtoBlob(logoUrl),'logo.png');
+    const r=await fetch('/api/admin/upload/image',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+    const d=await r.json(); logoUrl=d.url||'';
+  }
+  const updated={...c,name:document.getElementById(`cle-n-${id}`).value,link:document.getElementById(`cle-l-${id}`).value,logo:logoUrl};
+  const r=await api('PUT',`/api/admin/clients/${id}`,updated);
+  if(r?.id){siteData.clients=siteData.clients.map(x=>x.id==id?r:x);renderClients();toast('✦ تم التحديث');}
+}
+
+async function toggleClVis(id,vis) { await api('PUT',`/api/admin/clients/${id}`,{visible:!vis}); siteData.clients=siteData.clients.map(c=>c.id==id?{...c,visible:!vis}:c); renderClients(); toast(vis?'تم الإخفاء':'✦ تم الإظهار'); }
+async function delCl(id) { if(!confirm('حذف؟'))return; await api('DELETE',`/api/admin/clients/${id}`); siteData.clients=siteData.clients.filter(c=>c.id!=id); renderClients(); toast('تم الحذف'); }
+
+// ═══════════════════════════════════
+// TEAM
+// ═══════════════════════════════════
+function renderTeam() {
+  const team = siteData.team || [];
+  document.getElementById('tmCount').textContent = team.length;
+  const list = document.getElementById('tmList');
+  list.innerHTML = team.length ? team.map(m => `
+    <div class="item-card">
+      <div class="item-head">
+        <div class="item-thumb">${m.img?`<img src="${m.img}">`:'👤'}</div>
+        <div class="item-info"><div class="item-name">${m.name}</div><div class="item-sub">${m.role}</div></div>
+        <div class="item-actions">
+          <button class="btn-sm btn-edit" onclick="toggleEdit('tme-${m.id}')">✏️</button>
+          <button class="btn-sm btn-del" onclick="delTm(${m.id})">🗑</button>
+        </div>
+      </div>
+      <div class="item-edit" id="tme-${m.id}">
+        <div class="f"><label>الاسم</label><input type="text" id="tme-n-${m.id}" value="${esc(m.name)}"></div>
+        <div class="f"><label>الدور</label><input type="text" id="tme-r-${m.id}" value="${esc(m.role)}"></div>
+        <div class="uz"><input type="file" accept="image/*" onchange="upAndSet(event,'tme-img-${m.id}','tme-prev-${m.id}')"><div class="uz-ico">📸</div><p>تغيير الصورة</p></div>
+        <input type="hidden" id="tme-img-${m.id}" value="${esc(m.img)}">
+        <div class="uprev" id="tme-prev-${m.id}">${m.img?`<img src="${m.img}">`:''}</div>
+        <div class="btn-row"><button class="btn-primary" onclick="updateTm(${m.id})">حفظ</button><button class="btn-secondary" onclick="toggleEdit('tme-${m.id}')">إلغاء</button></div>
+      </div>
+    </div>`).join('') : '<div style="text-align:center;padding:30px;color:var(--muted);font-size:13px">لا يوجد أعضاء بعد</div>';
+}
+
+async function addTeam() {
+  const nm=document.getElementById('tmN').value.trim(); if (!nm) { toast('أدخل الاسم', true); return; }
+  let img=document.getElementById('tmImgB64').value||'';
+  if (img && img.startsWith('data:')) {
+    const fd=new FormData(); fd.append('image',dataURLtoBlob(img),'team.jpg');
+    const r=await fetch('/api/admin/upload/image',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});
+    const d=await r.json(); img=d.url||'';
+  }
+  const r=await api('POST','/api/admin/team',{name:nm,role:document.getElementById('tmR').value,img,visible:true});
+  if(r?.id){siteData.team=[...(siteData.team||[]),r];renderTeam();['tmN','tmR','tmImgB64'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('tmPrev').innerHTML='';toast('✦ تم الإضافة');}
+}
+
+async function updateTm(id) {
+  const m=siteData.team.find(x=>x.id==id);
+  let img=document.getElementById(`tme-img-${id}`).value;
+  if(img&&img.startsWith('data:')){const fd=new FormData();fd.append('image',dataURLtoBlob(img),'team.jpg');const r=await fetch('/api/admin/upload/image',{method:'POST',headers:{Authorization:'Bearer '+token},body:fd});const d=await r.json();img=d.url||'';}
+  const updated={...m,name:document.getElementById(`tme-n-${id}`).value,role:document.getElementById(`tme-r-${id}`).value,img};
+  const r=await api('PUT',`/api/admin/team/${id}`,updated);
+  if(r?.id){siteData.team=siteData.team.map(x=>x.id==id?r:x);renderTeam();toast('✦ تم التحديث');}
+}
+
+async function delTm(id) { if(!confirm('حذف؟'))return; await api('DELETE',`/api/admin/team/${id}`); siteData.team=siteData.team.filter(m=>m.id!=id); renderTeam(); toast('تم الحذف'); }
+
+// STATS
+function renderStats() {
+  const stats = siteData.stats || [];
+  document.getElementById('statsList').innerHTML = stats.map(s => `
+    <div class="stat-row">
+      <input type="text" class="sv" value="${esc(s.v)}" placeholder="50+">
+      <input type="text" class="sl" value="${esc(s.l)}" placeholder="مشروع منجز">
+      <button class="btn-sm btn-del" onclick="this.parentElement.remove()">🗑</button>
+    </div>`).join('');
+}
+
+function addStatRow() {
+  const div=document.createElement('div'); div.className='stat-row';
+  div.innerHTML=`<input type="text" class="sv" placeholder="50+"><input type="text" class="sl" placeholder="مشروع منجز"><button class="btn-sm btn-del" onclick="this.parentElement.remove()">🗑</button>`;
+  document.getElementById('statsList').appendChild(div);
+}
+
+// ═══════════════════════════════════
+// PEXELS
+// ═══════════════════════════════════
+let pxPage = 1, pxQ = '', pxTargetGal = null, pxTargetPjId = null;
+
+async function pexelsSearch(qId, gridId, galId, pjId) {
+  const q = document.getElementById(qId).value.trim();
+  if (!q) { toast('أدخل كلمة البحث', true); return; }
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = '<div class="pexels-load">⏳ جاري البحث...</div>';
+  pxQ = q; pxPage = 1;
+  try {
+    const r = await api('GET', `/api/admin/pexels?q=${encodeURIComponent(q)}&page=1&per_page=18`);
+    if (r?.error) { grid.innerHTML = `<div class="pexels-load" style="color:var(--red)">${r.error}</div>`; return; }
+    renderPexelsGrid(r.photos || [], grid, galId, pjId);
+  } catch(e) { grid.innerHTML = '<div class="pexels-load" style="color:var(--red)">خطأ في الاتصال</div>'; }
+}
+
+async function pexelsMainSearch() {
+  const q = document.getElementById('pxMainQ').value.trim();
+  if (!q) return;
+  const orient = document.getElementById('pxOrient').value;
+  pxQ = q; pxPage = 1;
+  const grid = document.getElementById('pxMainGrid');
+  grid.innerHTML = '<div class="pexels-load">⏳ جاري البحث...</div>';
+  try {
+    const r = await api('GET', `/api/admin/pexels?q=${encodeURIComponent(q)}&page=1&per_page=18&orientation=${orient}`);
+    if (r?.error) { grid.innerHTML = `<div class="pexels-load" style="color:var(--red)">${r.error}</div>`; return; }
+    renderPexelsGrid(r.photos || [], grid, null, null, true);
+    document.getElementById('pxMore').style.display = r.total_results > 18 ? 'block' : 'none';
+  } catch(e) { grid.innerHTML = '<div class="pexels-load" style="color:var(--red)">خطأ</div>'; }
+}
+
+async function pexelsLoadMore() {
+  pxPage++;
+  const orient = document.getElementById('pxOrient').value;
+  const r = await api('GET', `/api/admin/pexels?q=${encodeURIComponent(pxQ)}&page=${pxPage}&per_page=18&orientation=${orient}`);
+  if (r?.photos) {
+    const grid = document.getElementById('pxMainGrid');
+    renderPexelsGrid(r.photos, grid, null, null, true, true);
+  }
+}
+
+function renderPexelsGrid(photos, gridEl, galId, pjId, isMain=false, append=false) {
+  if (!photos.length) { if (!append) gridEl.innerHTML = '<div class="pexels-load">لا توجد نتائج</div>'; return; }
+  const html = photos.map(p => `
+    <div class="px-img" onclick="usePexelsPhoto('${p.src.large}','${p.src.medium}','${p.photographer}',${JSON.stringify(galId)},${JSON.stringify(pjId)},${isMain})">
+      <img src="${p.src.medium}" alt="${p.alt||''}">
+      <div class="px-use">استخدم هذه الصورة</div>
+    </div>`).join('');
+  if (append) gridEl.innerHTML += html;
+  else gridEl.innerHTML = html;
+}
+
+async function usePexelsPhoto(largeUrl, medUrl, photographer, galId, pjId, isMain) {
+  toast('⏳ جاري حفظ الصورة...');
+  try {
+    const r = await api('POST', '/api/admin/pexels/save', { url: largeUrl });
+    if (r?.url) {
+      const url = r.url;
+      if (isMain) {
+        // Add to selected list
+        document.getElementById('pxSelected').style.display = 'block';
+        const li = document.createElement('div');
+        li.style.cssText = 'display:flex;align-items:center;gap:10px;margin-bottom:8px;padding:8px;background:var(--surf2);border:1px solid var(--border)';
+        li.innerHTML = `<img src="${url}" style="height:50px;object-fit:cover"><div style="flex:1"><div style="font-size:12px">${url}</div><div style="font-size:10px;color:var(--muted)">Photo by ${photographer} on Pexels</div></div><button class="btn-sm btn-edit" onclick="navigator.clipboard.writeText('${url}');toast('تم النسخ')">نسخ</button>`;
+        document.getElementById('pxSelectedList').appendChild(li);
+      }
+      if (galId && pjId) {
+        const p = siteData.projects.find(x => x.id == pjId);
+        if (p) {
+          if (!p.cover) p.cover = url; else p.gallery = [...(p.gallery||[]), url];
+          await api('PUT', `/api/admin/projects/${pjId}`, p);
+          siteData.projects = siteData.projects.map(x => x.id==pjId ? p : x);
+          renderProjectGallery(p);
+        }
+      } else if (galId && !pjId) {
+        // For new project
+        pendingPjImages.push(url);
+        const galEl = document.getElementById(galId);
+        if (galEl) {
+          const addBtn = galEl.querySelector('.gal-add');
+          const div = document.createElement('div'); div.className='gal-item';
+          div.innerHTML=`<img src="${url}" alt=""><button class="gal-del" onclick="this.parentElement.remove();pendingPjImages=pendingPjImages.filter(x=>x!=='${url}')">✕</button>`;
+          galEl.insertBefore(div, addBtn);
+        }
+      }
+      toast('✦ تم إضافة الصورة');
+    }
+  } catch(e) { toast('خطأ في حفظ الصورة', true); }
+}
+
+// ═══════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════
+function upSingle(e, hidId, prevId) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const b64 = ev.target.result;
+    const hid = document.getElementById(hidId); if (hid) hid.value = b64;
+    const prev = document.getElementById(prevId);
+    if (prev) prev.innerHTML = `<img src="${b64}" style="height:70px;object-fit:cover">`;
+  };
+  reader.readAsDataURL(file);
+}
+
+async function upAndSet(e, hidId, prevId) {
+  const file = e.target.files[0]; if (!file) return;
+  const fd = new FormData(); fd.append('image', file);
+  try {
+    const r = await fetch('/api/admin/upload/image', { method:'POST', headers:{Authorization:'Bearer '+token}, body:fd });
+    const d = await r.json();
+    if (d.url) {
+      const hid=document.getElementById(hidId); if(hid) hid.value=d.url;
+      const prev=document.getElementById(prevId);
+      if(prev) prev.innerHTML=`<img src="${d.url}" style="height:70px;object-fit:cover">`;
+      toast('✦ تم رفع الصورة');
+    }
+  } catch { toast('خطأ في الرفع', true); }
+}
+
+function dataURLtoBlob(dataURL) {
+  const [header, data] = dataURL.split(',');
+  const mime = header.match(/:(.*?);/)[1];
+  const binary = atob(data);
+  const arr = new Uint8Array(binary.length);
+  for (let i=0;i<binary.length;i++) arr[i]=binary.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+function esc(s) { return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast' + (err?' err':'');
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════
+// INIT
+// ═══════════════════════════════════
+initAdmin();
+</script>
+</body>
+</html>
